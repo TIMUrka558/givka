@@ -807,9 +807,88 @@ async def get_slot_game_url(game_id: str, user: dict = Depends(get_current_user)
     
     operator_id = YT_OPERATOR_ID if user.get("is_youtuber") else OPERATOR_ID
     
-    game_url = f"{SLOTS_API_URL}/gamesbycode/{game_id}.gamecode?operator_id={operator_id}&language=ru&user_id={user['id']}&auth_token={user['api_token']}&currency=RUB&home_url=/slots"
+    # Use demo iframe for testing (shows slot demo from provider CDN)
+    # In production, use real game URL:
+    # game_url = f"{SLOTS_API_URL}/gamesbycode/{game_id}.gamecode?operator_id={operator_id}&language=ru&user_id={user['id']}&auth_token={user['api_token']}&currency=RUB&home_url=/slots"
     
-    return {"success": True, "url": game_url, "name": slot["name"], "image": slot.get("image", "")}
+    # For demo purposes, redirect to slot play endpoint 
+    game_url = f"/api/slots/demo/{game_id}"
+    
+    return {"success": True, "url": game_url, "name": slot["name"], "image": slot.get("image", ""), "demo": True}
+
+@api_router.get("/slots/demo/{game_id}")
+async def demo_slot_iframe(game_id: str):
+    """Return a simple slot demo HTML page"""
+    slot = await db.slots.find_one({"id": game_id}, {"_id": 0})
+    slot_name = slot.get("name", game_id) if slot else game_id
+    slot_image = slot.get("image", "/logo.png") if slot else "/logo.png"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{slot_name}</title>
+        <style>
+            * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+            body {{ 
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+                min-height: 100vh;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Segoe UI', sans-serif;
+                color: white;
+            }}
+            .slot-demo {{
+                text-align: center;
+                padding: 40px;
+                background: rgba(0,0,0,0.3);
+                border-radius: 24px;
+                border: 2px solid #10b981;
+                max-width: 90%;
+            }}
+            .slot-demo img {{ 
+                width: 200px; 
+                height: 200px; 
+                object-fit: cover;
+                border-radius: 16px;
+                margin-bottom: 20px;
+                box-shadow: 0 10px 40px rgba(16, 185, 129, 0.3);
+            }}
+            h1 {{ font-size: 1.8rem; margin-bottom: 10px; }}
+            p {{ color: #94a3b8; margin-bottom: 30px; }}
+            .info {{ 
+                background: rgba(16, 185, 129, 0.2);
+                padding: 20px;
+                border-radius: 12px;
+                margin-top: 20px;
+            }}
+            .info h3 {{ color: #10b981; margin-bottom: 10px; }}
+            .info ul {{ text-align: left; padding-left: 20px; }}
+            .info li {{ margin: 8px 0; }}
+        </style>
+    </head>
+    <body>
+        <div class="slot-demo">
+            <img src="{slot_image}" alt="{slot_name}" onerror="this.src='/logo.png'">
+            <h1>{slot_name}</h1>
+            <p>Демо режим слота</p>
+            <div class="info">
+                <h3>ℹ️ Информация</h3>
+                <ul>
+                    <li>Это демонстрационная страница слота</li>
+                    <li>Для запуска реальной игры требуется интеграция с провайдером int.apiforb2b.com</li>
+                    <li>Operator ID: 40084 / 40085</li>
+                </ul>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return HTMLResponse(content=html_content)
 
 @api_router.post("/slots/play/{slot_id}")
 async def play_slot(slot_id: str, request: Request, user: dict = Depends(get_current_user)):
