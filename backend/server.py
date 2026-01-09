@@ -198,17 +198,17 @@ async def init_sample_slots():
     ]
     
     slots = [
-        # Pragmatic Play
-        {"id": "vs20olympgate", "name": "Gates of Olympus", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20olympgate.webp"},
-        {"id": "vs20fruitsw", "name": "Sweet Bonanza", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20fruitsw.webp"},
-        {"id": "vs10bbbonanza", "name": "Big Bass Bonanza", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs10bbbonanza.webp"},
-        {"id": "vs20doghouse", "name": "The Dog House", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20doghouse.webp"},
-        {"id": "vs25wolfgold", "name": "Wolf Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs25wolfgold.webp"},
-        {"id": "vs20sugarrush", "name": "Sugar Rush", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20sugarrush.webp"},
-        {"id": "vs20starlightx", "name": "Starlight Princess", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20starlightx.webp"},
-        {"id": "vs20wildwest", "name": "Wild West Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20wildwest.webp"},
-        {"id": "vs10floatdrg", "name": "Floating Dragon", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs10floatdrg.webp"},
-        {"id": "vs20bonzgold", "name": "Bonanza Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20bonzgold.webp"},
+        # Pragmatic Play - используем другой CDN
+        {"id": "vs20olympgate", "name": "Gates of Olympus", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20olympgate.png"},
+        {"id": "vs20fruitsw", "name": "Sweet Bonanza", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20fruitsw.png"},
+        {"id": "vs10bbbonanza", "name": "Big Bass Bonanza", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs10bbbonanza.png"},
+        {"id": "vs20doghouse", "name": "The Dog House", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20doghouse.png"},
+        {"id": "vs25wolfgold", "name": "Wolf Gold", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs25wolfgold.png"},
+        {"id": "vs20sugarrush", "name": "Sugar Rush", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20sugarrush.png"},
+        {"id": "vs20starlightx", "name": "Starlight Princess", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20starlight.png"},
+        {"id": "vs20wildwest", "name": "Wild West Gold", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs40wildwest.png"},
+        {"id": "vs10floatdrg", "name": "Floating Dragon", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs10floatdrg.png"},
+        {"id": "vs20bonzgold", "name": "Bonanza Gold", "provider": "pragmatic", "image": "https://www.nuxgame.com/glide/software_games/vs20bonzgold.png"},
         # Play'n GO
         {"id": "BookofDead", "name": "Book of Dead", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/BookofDead.webp"},
         {"id": "Reactoonz", "name": "Reactoonz", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/Reactoonz.webp"},
