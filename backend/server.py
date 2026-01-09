@@ -198,18 +198,32 @@ async def init_sample_slots():
     ]
     
     slots = [
-        {"id": "vs20olympgate", "name": "Gates of Olympus", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs20olympgate.png"},
-        {"id": "vs20fruitsw", "name": "Sweet Bonanza", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs20fruitsw.png"},
-        {"id": "vs10bbbonanza", "name": "Big Bass Bonanza", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs10bbbonanza.png"},
-        {"id": "vs20doghouse", "name": "The Dog House", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs20doghouse.png"},
-        {"id": "vs25wolfgold", "name": "Wolf Gold", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs25wolfgold.png"},
-        {"id": "vs20sugarrush", "name": "Sugar Rush", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs20sugarrush.png"},
-        {"id": "vs20starlightx", "name": "Starlight Princess", "provider": "pragmatic", "image": "https://cdn.softswiss.net/i/s2/pragmaticexternal/vs20starlightx.png"},
-        {"id": "BookofDead", "name": "Book of Dead", "provider": "playngo", "image": "https://cdn.softswiss.net/i/s2/playngo/BookofDead.png"},
-        {"id": "Reactoonz", "name": "Reactoonz", "provider": "playngo", "image": "https://cdn.softswiss.net/i/s2/playngo/Reactoonz.png"},
-        {"id": "starburst", "name": "Starburst", "provider": "netent", "image": "https://cdn.softswiss.net/i/s2/netent/starburst.png"},
-        {"id": "gonzos_quest", "name": "Gonzo's Quest", "provider": "netent", "image": "https://cdn.softswiss.net/i/s2/netent/gonzos_quest.png"},
-        {"id": "40BurningHot", "name": "40 Burning Hot", "provider": "egt", "image": "https://cdn.softswiss.net/i/s2/egt/40BurningHot.png"},
+        # Pragmatic Play
+        {"id": "vs20olympgate", "name": "Gates of Olympus", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20olympgate.webp"},
+        {"id": "vs20fruitsw", "name": "Sweet Bonanza", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20fruitsw.webp"},
+        {"id": "vs10bbbonanza", "name": "Big Bass Bonanza", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs10bbbonanza.webp"},
+        {"id": "vs20doghouse", "name": "The Dog House", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20doghouse.webp"},
+        {"id": "vs25wolfgold", "name": "Wolf Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs25wolfgold.webp"},
+        {"id": "vs20sugarrush", "name": "Sugar Rush", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20sugarrush.webp"},
+        {"id": "vs20starlightx", "name": "Starlight Princess", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20starlightx.webp"},
+        {"id": "vs20wildwest", "name": "Wild West Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20wildwest.webp"},
+        {"id": "vs10floatdrg", "name": "Floating Dragon", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs10floatdrg.webp"},
+        {"id": "vs20bonzgold", "name": "Bonanza Gold", "provider": "pragmatic", "image": "https://cdn2.softswiss.net/i/s3/pragmaticexternal/vs20bonzgold.webp"},
+        # Play'n GO
+        {"id": "BookofDead", "name": "Book of Dead", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/BookofDead.webp"},
+        {"id": "Reactoonz", "name": "Reactoonz", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/Reactoonz.webp"},
+        {"id": "FireJoker", "name": "Fire Joker", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/FireJoker.webp"},
+        {"id": "RiseofOlympus", "name": "Rise of Olympus", "provider": "playngo", "image": "https://cdn2.softswiss.net/i/s3/playngo/RiseofOlympus.webp"},
+        # NetEnt
+        {"id": "starburst", "name": "Starburst", "provider": "netent", "image": "https://cdn2.softswiss.net/i/s3/netent/starburst.webp"},
+        {"id": "gonzos_quest", "name": "Gonzo's Quest", "provider": "netent", "image": "https://cdn2.softswiss.net/i/s3/netent/gonzos_quest.webp"},
+        {"id": "dead_or_alive_2", "name": "Dead or Alive 2", "provider": "netent", "image": "https://cdn2.softswiss.net/i/s3/netent/dead_or_alive_2.webp"},
+        # EGT
+        {"id": "40BurningHot", "name": "40 Burning Hot", "provider": "egt", "image": "https://cdn2.softswiss.net/i/s3/egt/40BurningHot.webp"},
+        {"id": "20SuperHot", "name": "20 Super Hot", "provider": "egt", "image": "https://cdn2.softswiss.net/i/s3/egt/20SuperHot.webp"},
+        # Amatic
+        {"id": "BookOfAztec", "name": "Book Of Aztec", "provider": "amatic", "image": "https://cdn2.softswiss.net/i/s3/amatic/BookOfAztec.webp"},
+        {"id": "LuckyJoker", "name": "Lucky Joker", "provider": "amatic", "image": "https://cdn2.softswiss.net/i/s3/amatic/LuckyJoker.webp"},
     ]
     
     await db.providers.delete_many({})
