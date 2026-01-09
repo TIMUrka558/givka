@@ -896,6 +896,7 @@ const SlotsPage = () => {
   const [search, setSearch] = useState('');
   const [selectedProvider, setSelectedProvider] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeGame, setActiveGame] = useState(null);
 
   useEffect(() => {
     fetchSlots();
@@ -923,13 +924,41 @@ const SlotsPage = () => {
     try {
       const res = await api.get(`/slots/game/${slotId}`);
       if (res.data.success && res.data.url) {
-        // Open slot in new window/tab
-        window.open(res.data.url, '_blank', 'width=1200,height=800');
+        // Open game in iframe modal
+        setActiveGame({ 
+          url: res.data.url, 
+          name: res.data.name || slotName,
+          image: res.data.image
+        });
       }
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Ошибка загрузки игры');
     }
   };
+
+  const closeGame = () => {
+    setActiveGame(null);
+  };
+
+  // Game iframe modal
+  if (activeGame) {
+    return (
+      <div className="slot-game-modal" data-testid="slot-game-modal">
+        <div className="slot-game-header">
+          <h3>{activeGame.name}</h3>
+          <button className="btn-close-game" onClick={closeGame}>
+            <i className="fa-solid fa-xmark"></i> Закрыть
+          </button>
+        </div>
+        <iframe 
+          src={activeGame.url}
+          className="slot-game-iframe"
+          title={activeGame.name}
+          allow="fullscreen"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="page slots-page" data-testid="slots-page">
@@ -967,17 +996,33 @@ const SlotsPage = () => {
         ) : (
           slots.map(slot => (
             <div key={slot.id} className="slot-card" onClick={() => openSlot(slot.id, slot.name)} data-testid={`slot-${slot.id}`}>
-              <img 
-                src={slot.image} 
-                alt={slot.name} 
-                className="slot-image" 
-                onError={(e) => { e.target.src = '/logo.png'; e.target.style.objectFit = 'contain'; e.target.style.padding = '10px'; }}
-              />
+              <div className="slot-image-container">
+                <img 
+                  src={slot.image || `https://cdn.softswiss.net/i/s2/${slot.id}.png`} 
+                  alt={slot.name} 
+                  className="slot-image" 
+                  loading="lazy"
+                  onError={(e) => { 
+                    e.target.onerror = null;
+                    e.target.src = `https://cdn.softswiss.net/i/s4/${slot.provider}/${slot.id}.png`;
+                    e.target.onerror = () => {
+                      e.target.src = '/logo.png'; 
+                      e.target.style.objectFit = 'contain'; 
+                      e.target.style.padding = '20px';
+                      e.target.style.background = 'rgba(255,255,255,0.05)';
+                    };
+                  }}
+                />
+                <div className="slot-overlay">
+                  <button className="btn-play-slot">
+                    <i className="fa-solid fa-play"></i>
+                  </button>
+                </div>
+              </div>
               <div className="slot-info">
                 <h4>{slot.name}</h4>
                 <span className="slot-provider">{slot.provider}</span>
               </div>
-              <button className="btn-play-slot">Играть</button>
             </div>
           ))
         )}
