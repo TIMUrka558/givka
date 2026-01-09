@@ -810,7 +810,7 @@ async def get_slot_game_url(game_id: str, user: dict = Depends(get_current_user)
     operator_id = YT_OPERATOR_ID if user.get("is_youtuber") else OPERATOR_ID
     
     # Real game URL for int.apiforb2b.com
-    home_url = "https://playhive-3.preview.emergentagent.com/slots"
+    home_url = "https://betenhance.preview.emergentagent.com/slots"
     game_url = f"{SLOTS_API_URL}/gamesbycode/{game_id}.gamecode?operator_id={operator_id}&language=ru&user_id={user['id']}&auth_token={user['api_token']}&currency=RUB&home_url={home_url}"
     
     return {
