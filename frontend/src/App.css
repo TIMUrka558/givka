@@ -1941,21 +1941,6 @@ main {
   overflow: hidden;
 }
 
-/* Fix wheel pointer - show on right side */
-.wheel-pointer {
-  position: absolute;
-  top: 50%;
-  right: -15px;
-  transform: translateY(-50%);
-  width: 0;
-  height: 0;
-  border-top: 18px solid transparent;
-  border-bottom: 18px solid transparent;
-  border-right: 30px solid var(--accent-yellow);
-  filter: drop-shadow(-2px 0 4px rgba(0, 0, 0, 0.5));
-  z-index: 20;
-}
-
 /* Slot Iframe Page */
 .slot-iframe-page {
   padding: 0;
