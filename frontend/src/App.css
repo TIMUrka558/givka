@@ -2391,8 +2391,6 @@ tr.banned {
   padding: 50px;
   color: var(--text-secondary);
 }
-  background: linear-gradient(135deg, var(--accent-yellow), #d97706) !important;
-}
 
 .wheel-spin-btn:hover {
   box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4) !important;
