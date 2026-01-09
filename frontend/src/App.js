@@ -574,32 +574,50 @@ const BubblesGame = () => {
   const [target, setTarget] = useState(2);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [currentMult, setCurrentMult] = useState(1.0);
   const [animating, setAnimating] = useState(false);
+  const [bubbleSize, setBubbleSize] = useState(50);
 
   const play = async () => {
     if (!user) return navigate('/login');
     if (user.balance < bet) return toast.error('Недостаточно средств');
     
     setLoading(true);
-    setResult(null);
     setAnimating(true);
+    setResult(null);
+    setCurrentMult(1.0);
+    setBubbleSize(50);
     
     try {
       const res = await api.post('/games/bubbles/play', { bet, target });
       
-      setTimeout(() => {
-        setAnimating(false);
-        if (res.data.success) {
-          setResult(res.data);
-          updateBalance(res.data.balance);
-          if (res.data.status === 'win') {
-            toast.success(`Победа! +${res.data.win?.toFixed(2)}₽`);
+      if (res.data.success) {
+        const finalMult = res.data.result;
+        let mult = 1.0;
+        
+        const animate = () => {
+          mult += 0.03 * (1 + mult * 0.02);
+          const newMult = parseFloat(Math.min(mult, finalMult).toFixed(2));
+          setCurrentMult(newMult);
+          setBubbleSize(50 + newMult * 25);
+          
+          if (mult >= finalMult) {
+            setAnimating(false);
+            setResult(res.data);
+            updateBalance(res.data.balance);
+            
+            if (res.data.status === 'win') {
+              toast.success(`🎉 Лопнул на x${target}! +${res.data.win?.toFixed(2)}₽`);
+            } else {
+              toast.error(`💥 Пузырь лопнул на x${newMult}!`);
+            }
+            setLoading(false);
           } else {
-            toast.error(`Лопнул на x${res.data.result}`);
+            setTimeout(animate, 40);
           }
-        }
-        setLoading(false);
-      }, 1500);
+        };
+        animate();
+      }
     } catch (e) {
       setAnimating(false);
       toast.error(e.response?.data?.detail || 'Ошибка');
@@ -611,52 +629,78 @@ const BubblesGame = () => {
     <div className="page game-page bubbles-page" data-testid="bubbles-page">
       <div className="game-container">
         <div className="game-board bubbles-board" data-testid="bubbles-board">
-          <div className={`bubble ${animating ? 'growing' : ''} ${result?.status || ''}`}>
-            <div className="bubble-inner">
-              {animating ? (
-                <div className="bubble-growing">
-                  <i className="fa-solid fa-circle fa-beat-fade"></i>
-                </div>
-              ) : result ? (
-                <div className="bubble-result">
-                  <div className="result-mult">x{result.result}</div>
-                  <div className="result-target">Цель: x{target}</div>
-                </div>
-              ) : (
-                <div className="bubble-target">
-                  <div className="target-mult">x{target.toFixed(2)}</div>
-                  <div className="target-win">Выигрыш: {(bet * target).toFixed(2)} ₽</div>
-                </div>
-              )}
+          <div className="bubbles-display">
+            {/* Animated bubble */}
+            <div 
+              className={`bubble ${animating ? 'inflating' : ''} ${result?.status === 'lose' ? 'popped' : ''}`}
+              style={{ 
+                width: `${bubbleSize}%`,
+                height: `${bubbleSize}%`,
+                background: result?.status === 'lose' 
+                  ? 'radial-gradient(circle at 30% 30%, #ef4444, #991b1b)'
+                  : result?.status === 'win'
+                  ? 'radial-gradient(circle at 30% 30%, #10b981, #047857)'
+                  : 'radial-gradient(circle at 30% 30%, #60a5fa, #2563eb, #1d4ed8)',
+                boxShadow: `0 0 ${bubbleSize/2}px rgba(96, 165, 250, 0.4), inset 0 0 30px rgba(255,255,255,0.2)`
+              }}
+            >
+              <div className="bubble-reflection"></div>
+              <div className="bubble-mult">x{currentMult.toFixed(2)}</div>
+            </div>
+            
+            {/* Target line */}
+            <div className="target-line" style={{ bottom: `${Math.min(target * 10, 90)}%` }}>
+              <span>Цель: x{target}</span>
             </div>
           </div>
         </div>
-
+        
         <div className="game-controls" data-testid="bubbles-controls">
           <h2><i className="fa-solid fa-circle"></i> Bubbles</h2>
           
           <div className="control-group">
-            <label>Ставка</label>
-            <div className="bet-input">
-              <button onClick={() => setBet(Math.max(1, bet / 2))}>½</button>
-              <input type="number" value={bet} onChange={e => setBet(Math.max(1, +e.target.value))} data-testid="bubbles-bet-input" />
-              <button onClick={() => setBet(Math.min(user?.balance || 1000, bet * 2))}>×2</button>
-            </div>
-          </div>
-
-          <div className="control-group">
             <label>Цель: x{target.toFixed(2)}</label>
-            <input type="range" min="1.05" max="100" step="0.05" value={target} onChange={e => setTarget(+e.target.value)} data-testid="bubbles-target-slider" />
+            <input 
+              type="range" 
+              min="1.1" 
+              max="100" 
+              step="0.1" 
+              value={target} 
+              onChange={e => setTarget(+e.target.value)} 
+              disabled={loading}
+            />
           </div>
-
+          
           <div className="quick-targets">
             {[1.5, 2, 3, 5, 10].map(t => (
-              <button key={t} onClick={() => setTarget(t)} className={target === t ? 'active' : ''}>x{t}</button>
+              <button 
+                key={t} 
+                onClick={() => setTarget(t)} 
+                className={target === t ? 'active' : ''} 
+                disabled={loading}
+              >
+                x{t}
+              </button>
             ))}
           </div>
-
+          
+          <div className="control-group">
+            <label>Ставка</label>
+            <div className="bet-input">
+              <button onClick={() => setBet(Math.max(1, bet / 2))} disabled={loading}>½</button>
+              <input type="number" value={bet} onChange={e => setBet(Math.max(1, +e.target.value))} disabled={loading} data-testid="bubbles-bet-input" />
+              <button onClick={() => setBet(Math.min(user?.balance || 1000, bet * 2))} disabled={loading}>×2</button>
+            </div>
+          </div>
+          
+          <div className="potential-win">
+            Потенциальный выигрыш: <strong>{(bet * target).toFixed(2)} ₽</strong>
+          </div>
+          
           <button className="btn-start" onClick={play} disabled={loading} data-testid="bubbles-play-btn">
-            {loading ? <i className="fa-solid fa-spinner fa-spin"></i> : 'Запустить'}
+            {loading ? (
+              animating ? <><i className="fa-solid fa-circle fa-beat-fade"></i> Надувается...</> : <i className="fa-solid fa-spinner fa-spin"></i>
+            ) : 'Надуть пузырь'}
           </button>
         </div>
       </div>
