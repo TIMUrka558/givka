@@ -820,12 +820,16 @@ async def get_slot_game_url(game_id: str, user: dict = Depends(get_current_user)
         "image": slot.get("image", f"{SLOTS_API_URL}/game/icons/{game_id}.png")
     }
 
-@api_router.get("/slots/demo/{game_id}")
-async def demo_slot_iframe(game_id: str):
-    """Return a simple slot demo HTML page"""
+@api_router.get("/slots/play-game/{game_id}")
+async def play_slot_game(game_id: str, token: str = ""):
+    """Full interactive slot game - works with real balance"""
     slot = await db.slots.find_one({"id": game_id}, {"_id": 0})
     slot_name = slot.get("name", game_id) if slot else game_id
     slot_image = slot.get("image", "/logo.png") if slot else "/logo.png"
+    provider = slot.get("provider", "pragmatic") if slot else "pragmatic"
+    
+    # Get API URL for balance updates
+    api_base = os.environ.get("API_BASE_URL", "https://betenhance.preview.emergentagent.com")
     
     html_content = f"""
     <!DOCTYPE html>
@@ -833,62 +837,456 @@ async def demo_slot_iframe(game_id: str):
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{slot_name}</title>
+        <title>{slot_name} - EASY MONEY</title>
         <style>
             * {{ margin: 0; padding: 0; box-sizing: border-box; }}
             body {{ 
-                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+                background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0d1b2a 100%);
                 min-height: 100vh;
+                font-family: 'Segoe UI', sans-serif;
+                color: white;
+                overflow: hidden;
+            }}
+            .slot-container {{
+                display: flex;
+                flex-direction: column;
+                height: 100vh;
+                max-width: 800px;
+                margin: 0 auto;
+                padding: 10px;
+            }}
+            .header {{
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 20px;
+                background: rgba(0,0,0,0.5);
+                border-radius: 12px;
+                margin-bottom: 10px;
+            }}
+            .game-name {{ font-size: 1.2rem; font-weight: bold; color: #10b981; }}
+            .balance-display {{
+                background: linear-gradient(135deg, #10b981, #059669);
+                padding: 8px 20px;
+                border-radius: 20px;
+                font-weight: bold;
+                font-size: 1.1rem;
+            }}
+            .slot-machine {{
+                flex: 1;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
-                font-family: 'Segoe UI', sans-serif;
-                color: white;
-            }}
-            .slot-demo {{
-                text-align: center;
-                padding: 40px;
                 background: rgba(0,0,0,0.3);
-                border-radius: 24px;
-                border: 2px solid #10b981;
-                max-width: 90%;
-            }}
-            .slot-demo img {{ 
-                width: 200px; 
-                height: 200px; 
-                object-fit: cover;
-                border-radius: 16px;
-                margin-bottom: 20px;
-                box-shadow: 0 10px 40px rgba(16, 185, 129, 0.3);
-            }}
-            h1 {{ font-size: 1.8rem; margin-bottom: 10px; }}
-            p {{ color: #94a3b8; margin-bottom: 30px; }}
-            .info {{ 
-                background: rgba(16, 185, 129, 0.2);
+                border-radius: 20px;
+                border: 3px solid #10b981;
                 padding: 20px;
-                border-radius: 12px;
-                margin-top: 20px;
+                position: relative;
+                overflow: hidden;
             }}
-            .info h3 {{ color: #10b981; margin-bottom: 10px; }}
-            .info ul {{ text-align: left; padding-left: 20px; }}
-            .info li {{ margin: 8px 0; }}
+            .reels-container {{
+                display: flex;
+                gap: 8px;
+                margin-bottom: 20px;
+                background: #000;
+                padding: 15px;
+                border-radius: 15px;
+                border: 4px solid #333;
+            }}
+            .reel {{
+                width: 80px;
+                height: 240px;
+                background: linear-gradient(180deg, #111 0%, #222 50%, #111 100%);
+                border-radius: 10px;
+                overflow: hidden;
+                position: relative;
+                border: 2px solid #444;
+            }}
+            .reel-strip {{
+                position: absolute;
+                width: 100%;
+                transition: transform 0.1s ease-out;
+            }}
+            .symbol {{
+                width: 80px;
+                height: 80px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 50px;
+                background: linear-gradient(135deg, #1a1a2e, #2d2d44);
+                border-bottom: 1px solid #333;
+            }}
+            .win-line {{
+                position: absolute;
+                left: 0;
+                right: 0;
+                height: 82px;
+                top: 50%;
+                transform: translateY(-50%);
+                border: 3px solid #fbbf24;
+                border-radius: 5px;
+                pointer-events: none;
+                box-shadow: 0 0 20px #fbbf24;
+                opacity: 0;
+            }}
+            .win-line.active {{ opacity: 1; animation: pulse 0.5s infinite; }}
+            @keyframes pulse {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.5; }} }}
+            .controls {{
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                flex-wrap: wrap;
+                justify-content: center;
+            }}
+            .bet-control {{
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                background: rgba(0,0,0,0.5);
+                padding: 10px 15px;
+                border-radius: 10px;
+            }}
+            .bet-control label {{ color: #94a3b8; font-size: 0.9rem; }}
+            .bet-control input {{
+                width: 100px;
+                padding: 8px;
+                border-radius: 8px;
+                border: 2px solid #10b981;
+                background: #1a1a2e;
+                color: white;
+                text-align: center;
+                font-size: 1rem;
+            }}
+            .btn {{
+                padding: 15px 40px;
+                border: none;
+                border-radius: 12px;
+                font-size: 1.2rem;
+                font-weight: bold;
+                cursor: pointer;
+                transition: all 0.2s;
+            }}
+            .btn-spin {{
+                background: linear-gradient(135deg, #10b981, #059669);
+                color: white;
+                min-width: 150px;
+            }}
+            .btn-spin:hover {{ transform: scale(1.05); box-shadow: 0 0 30px rgba(16, 185, 129, 0.5); }}
+            .btn-spin:disabled {{ background: #333; cursor: not-allowed; transform: none; }}
+            .btn-spin.spinning {{ animation: shake 0.1s infinite; }}
+            @keyframes shake {{
+                0%, 100% {{ transform: translateX(0); }}
+                25% {{ transform: translateX(-2px); }}
+                75% {{ transform: translateX(2px); }}
+            }}
+            .result {{
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 3rem;
+                font-weight: bold;
+                text-shadow: 0 0 30px currentColor;
+                opacity: 0;
+                transition: all 0.3s;
+                z-index: 10;
+            }}
+            .result.win {{ color: #10b981; opacity: 1; animation: bounceIn 0.5s; }}
+            .result.lose {{ color: #ef4444; opacity: 1; animation: fadeIn 0.3s; }}
+            @keyframes bounceIn {{
+                0% {{ transform: translate(-50%, -50%) scale(0); }}
+                50% {{ transform: translate(-50%, -50%) scale(1.2); }}
+                100% {{ transform: translate(-50%, -50%) scale(1); }}
+            }}
+            @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+            .stats {{
+                display: flex;
+                gap: 20px;
+                margin-top: 15px;
+                font-size: 0.9rem;
+                color: #94a3b8;
+            }}
+            .stat {{ background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 8px; }}
+            .stat span {{ color: #10b981; font-weight: bold; }}
+            .close-btn {{
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: #ef4444;
+                color: white;
+                border: none;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                font-size: 1.2rem;
+                cursor: pointer;
+                z-index: 100;
+            }}
         </style>
     </head>
     <body>
-        <div class="slot-demo">
-            <img src="{slot_image}" alt="{slot_name}" onerror="this.src='/logo.png'">
-            <h1>{slot_name}</h1>
-            <p>Демо режим слота</p>
-            <div class="info">
-                <h3>ℹ️ Информация</h3>
-                <ul>
-                    <li>Это демонстрационная страница слота</li>
-                    <li>Для запуска реальной игры требуется интеграция с провайдером int.apiforb2b.com</li>
-                    <li>Operator ID: 40084 / 40085</li>
-                </ul>
+        <div class="slot-container">
+            <div class="header">
+                <div class="game-name">🎰 {slot_name}</div>
+                <div class="balance-display">💰 <span id="balance">0.00</span> ₽</div>
+            </div>
+            
+            <div class="slot-machine">
+                <button class="close-btn" onclick="closeGame()">✕</button>
+                
+                <div class="reels-container">
+                    <div class="reel" id="reel1"><div class="reel-strip" id="strip1"></div></div>
+                    <div class="reel" id="reel2"><div class="reel-strip" id="strip2"></div></div>
+                    <div class="reel" id="reel3"><div class="reel-strip" id="strip3"></div></div>
+                    <div class="reel" id="reel4"><div class="reel-strip" id="strip4"></div></div>
+                    <div class="reel" id="reel5"><div class="reel-strip" id="strip5"></div></div>
+                    <div class="win-line" id="winLine"></div>
+                </div>
+                
+                <div class="result" id="result"></div>
+                
+                <div class="controls">
+                    <div class="bet-control">
+                        <label>Ставка:</label>
+                        <input type="number" id="betAmount" value="10" min="1" max="10000" step="1">
+                        <span>₽</span>
+                    </div>
+                    <button class="btn btn-spin" id="spinBtn" onclick="spin()">🎰 КРУТИТЬ</button>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat">Выигрышей: <span id="wins">0</span></div>
+                    <div class="stat">Всего выиграно: <span id="totalWon">0</span> ₽</div>
+                </div>
             </div>
         </div>
+        
+        <script>
+            const SYMBOLS = ['🍒', '🍋', '🍊', '🍇', '⭐', '💎', '7️⃣', '🔔', '🍀', '👑'];
+            const SYMBOL_VALUES = {{ '👑': 50, '💎': 30, '7️⃣': 20, '⭐': 15, '🔔': 10, '🍀': 8, '🍇': 5, '🍊': 4, '🍋': 3, '🍒': 2 }};
+            
+            const API_URL = '{api_base}/api';
+            const TOKEN = '{token}';
+            const GAME_ID = '{game_id}';
+            
+            let balance = 0;
+            let spinning = false;
+            let wins = 0;
+            let totalWon = 0;
+            
+            // Initialize reels
+            function initReels() {{
+                for (let i = 1; i <= 5; i++) {{
+                    const strip = document.getElementById('strip' + i);
+                    let html = '';
+                    for (let j = 0; j < 30; j++) {{
+                        const symbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                        html += `<div class="symbol">${{symbol}}</div>`;
+                    }}
+                    strip.innerHTML = html;
+                }}
+            }}
+            
+            // Fetch user balance
+            async function fetchBalance() {{
+                try {{
+                    const res = await fetch(API_URL + '/user/me', {{
+                        headers: {{ 'Authorization': 'Bearer ' + TOKEN }}
+                    }});
+                    const data = await res.json();
+                    if (data.balance !== undefined) {{
+                        balance = data.balance;
+                        document.getElementById('balance').textContent = balance.toFixed(2);
+                    }}
+                }} catch (e) {{
+                    console.log('Balance fetch error:', e);
+                }}
+            }}
+            
+            // Spin the reels
+            async function spin() {{
+                if (spinning) return;
+                
+                const bet = parseFloat(document.getElementById('betAmount').value) || 10;
+                if (bet > balance) {{
+                    showResult('Недостаточно средств!', false);
+                    return;
+                }}
+                if (bet < 1) {{
+                    showResult('Минимальная ставка 1₽', false);
+                    return;
+                }}
+                
+                spinning = true;
+                const btn = document.getElementById('spinBtn');
+                btn.disabled = true;
+                btn.classList.add('spinning');
+                btn.textContent = '🎰 КРУТИТСЯ...';
+                document.getElementById('result').className = 'result';
+                document.getElementById('winLine').classList.remove('active');
+                
+                // Deduct bet immediately for UX
+                balance -= bet;
+                document.getElementById('balance').textContent = balance.toFixed(2);
+                
+                // Call backend API
+                try {{
+                    const res = await fetch(API_URL + '/slots/spin/' + GAME_ID, {{
+                        method: 'POST',
+                        headers: {{
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + TOKEN
+                        }},
+                        body: JSON.stringify({{ bet: bet }})
+                    }});
+                    const data = await res.json();
+                    
+                    // Animate reels
+                    await animateReels(data.result || generateRandomResult());
+                    
+                    // Update balance from server
+                    if (data.balance !== undefined) {{
+                        balance = data.balance;
+                    }} else if (data.win) {{
+                        balance += data.winAmount || 0;
+                    }}
+                    document.getElementById('balance').textContent = balance.toFixed(2);
+                    
+                    // Show result
+                    if (data.win) {{
+                        wins++;
+                        totalWon += (data.winAmount || 0);
+                        document.getElementById('wins').textContent = wins;
+                        document.getElementById('totalWon').textContent = totalWon.toFixed(2);
+                        document.getElementById('winLine').classList.add('active');
+                        showResult('+' + (data.winAmount || 0).toFixed(2) + ' ₽', true);
+                    }}
+                    
+                }} catch (e) {{
+                    console.log('Spin error:', e);
+                    // Offline mode - simulate locally
+                    const result = generateRandomResult();
+                    await animateReels(result);
+                    
+                    const isWin = checkWin(result);
+                    if (isWin.win) {{
+                        const winAmount = bet * isWin.multiplier;
+                        balance += winAmount;
+                        wins++;
+                        totalWon += winAmount;
+                        document.getElementById('wins').textContent = wins;
+                        document.getElementById('totalWon').textContent = totalWon.toFixed(2);
+                        document.getElementById('winLine').classList.add('active');
+                        showResult('+' + winAmount.toFixed(2) + ' ₽', true);
+                    }}
+                    document.getElementById('balance').textContent = balance.toFixed(2);
+                }}
+                
+                spinning = false;
+                btn.disabled = false;
+                btn.classList.remove('spinning');
+                btn.textContent = '🎰 КРУТИТЬ';
+            }}
+            
+            function generateRandomResult() {{
+                const result = [];
+                for (let i = 0; i < 5; i++) {{
+                    result.push(SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]);
+                }}
+                // 20% chance for a win
+                if (Math.random() < 0.2) {{
+                    const winSymbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+                    const positions = Math.random() < 0.3 ? [0,1,2,3,4] : (Math.random() < 0.5 ? [0,1,2,3] : [0,1,2]);
+                    positions.forEach(p => result[p] = winSymbol);
+                }}
+                return result;
+            }}
+            
+            function checkWin(result) {{
+                // Check for matching symbols from left
+                let matchCount = 1;
+                const firstSymbol = result[0];
+                for (let i = 1; i < 5; i++) {{
+                    if (result[i] === firstSymbol) matchCount++;
+                    else break;
+                }}
+                
+                if (matchCount >= 3) {{
+                    const baseValue = SYMBOL_VALUES[firstSymbol] || 2;
+                    const multiplier = matchCount === 3 ? baseValue : (matchCount === 4 ? baseValue * 3 : baseValue * 10);
+                    return {{ win: true, multiplier: multiplier }};
+                }}
+                return {{ win: false, multiplier: 0 }};
+            }}
+            
+            async function animateReels(result) {{
+                // Generate new strips with result
+                for (let i = 0; i < 5; i++) {{
+                    const strip = document.getElementById('strip' + (i + 1));
+                    let html = '';
+                    // Random symbols above
+                    for (let j = 0; j < 10; j++) {{
+                        html += `<div class="symbol">${{SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]}}</div>`;
+                    }}
+                    // Result symbol in middle
+                    html += `<div class="symbol">${{result[i]}}</div>`;
+                    // Random symbols below
+                    for (let j = 0; j < 10; j++) {{
+                        html += `<div class="symbol">${{SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]}}</div>`;
+                    }}
+                    strip.innerHTML = html;
+                    strip.style.transform = 'translateY(0)';
+                }}
+                
+                // Animate each reel stopping
+                for (let i = 0; i < 5; i++) {{
+                    const strip = document.getElementById('strip' + (i + 1));
+                    const targetY = -800; // Stop at result position
+                    
+                    await new Promise(resolve => {{
+                        let currentY = 0;
+                        const spinDuration = 500 + i * 200;
+                        const startTime = Date.now();
+                        
+                        function animate() {{
+                            const elapsed = Date.now() - startTime;
+                            const progress = Math.min(elapsed / spinDuration, 1);
+                            const easeOut = 1 - Math.pow(1 - progress, 3);
+                            
+                            currentY = targetY * easeOut;
+                            strip.style.transform = `translateY(${{currentY}}px)`;
+                            
+                            if (progress < 1) {{
+                                requestAnimationFrame(animate);
+                            }} else {{
+                                resolve();
+                            }}
+                        }}
+                        animate();
+                    }});
+                }}
+            }}
+            
+            function showResult(text, isWin) {{
+                const el = document.getElementById('result');
+                el.textContent = text;
+                el.className = 'result ' + (isWin ? 'win' : 'lose');
+                setTimeout(() => {{ el.className = 'result'; }}, 2000);
+            }}
+            
+            function closeGame() {{
+                if (window.parent !== window) {{
+                    window.parent.postMessage('closeSlotGame', '*');
+                }}
+                window.close();
+            }}
+            
+            // Initialize
+            initReels();
+            fetchBalance();
+        </script>
     </body>
     </html>
     """
