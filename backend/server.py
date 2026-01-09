@@ -471,7 +471,57 @@ async def dice_play(request: Request, user: dict = Depends(get_current_user)):
     await db.users.update_one({"id": user["id"]}, {"$inc": {"balance": balance_change, "wager": -bet}})
     
     user_data = await db.users.find_one({"id": user["id"]}, {"_id": 0})
-    return {"success": True, "status": "win" if is_win else "lose", "result": rand_num, "win": win, "balance": user_data["balance"], "coefficient": coefficient}
+    # Return result from 1-100 instead of 1-1000000
+    result_100 = int((rand_num / 1000000) * 100) + 1
+    return {"success": True, "status": "win" if is_win else "lose", "result": result_100, "win": win, "balance": user_data["balance"], "coefficient": coefficient}
+
+# ================== GAMES - BUBBLES ==================
+
+@api_router.post("/games/bubbles/play")
+async def bubbles_play(request: Request, user: dict = Depends(get_current_user)):
+    data = await request.json()
+    if user.get("is_ban"):
+        raise HTTPException(status_code=403, detail="Ваш аккаунт заблокирован")
+    
+    bet = min(float(data.get("bet", 10)), user["balance"], MAX_BET)
+    target = float(data.get("target", 2))
+    
+    if bet < 1:
+        raise HTTPException(status_code=400, detail="Недостаточно средств")
+    if target < 1.05 or target > 100:
+        raise HTTPException(status_code=400, detail="Цель должна быть от 1.05 до 100")
+    
+    settings = await get_settings()
+    rtp = settings.get("bubbles_rtp", 97)
+    
+    # Generate result - bubble grows until it pops
+    max_mult = random.uniform(1.0, 120.0)
+    
+    # Apply RTP
+    potential_win = round_money(bet * target)
+    bank = settings.get("bubbles_bank", 10000)
+    
+    if potential_win > bet and not user.get("is_youtuber"):
+        if potential_win - bet > bank or not should_player_win(rtp, user):
+            max_mult = random.uniform(1.0, target - 0.01)
+    
+    is_win = max_mult >= target
+    result_mult = round(min(max_mult, target + random.uniform(0.1, 5)) if is_win else max_mult, 2)
+    
+    if is_win:
+        win = round_money(bet * target)
+        balance_change = win - bet
+        await update_bank("bubbles", "win", win - bet, user)
+    else:
+        win = 0
+        balance_change = -bet
+        await update_bank("bubbles", "lose", bet, user)
+        await calculate_raceback(user["id"], bet)
+    
+    await db.users.update_one({"id": user["id"]}, {"$inc": {"balance": balance_change, "wager": -bet}})
+    user_data = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    
+    return {"success": True, "status": "win" if is_win else "lose", "result": result_mult, "win": win, "balance": user_data["balance"]}
 
 # ================== GAMES - WHEEL ==================
 
