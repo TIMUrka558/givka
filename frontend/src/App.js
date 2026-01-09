@@ -473,7 +473,7 @@ const DiceGame = () => {
   const [result, setResult] = useState(null);
 
   const coefficient = (100 / chance).toFixed(2);
-  const threshold = direction === 'down' ? Math.floor((chance / 100) * 999999) : Math.floor(999999 - (chance / 100) * 999999);
+  const threshold = direction === 'down' ? Math.floor((chance / 100) * 100) : Math.floor(100 - (chance / 100) * 100);
 
   const play = async () => {
     if (!user) return navigate('/login');
@@ -488,9 +488,9 @@ const DiceGame = () => {
         setResult(res.data);
         updateBalance(res.data.balance);
         if (res.data.status === 'win') {
-          toast.success(`Победа! +${res.data.win?.toFixed(2)}₽`);
+          toast.success(`🎲 Победа! +${res.data.win?.toFixed(2)}₽`);
         } else {
-          toast.error('Не повезло!');
+          toast.error('🎲 Не повезло!');
         }
       }
     } catch (e) {
@@ -512,15 +512,15 @@ const DiceGame = () => {
                 {direction === 'up' && <span>WIN</span>}
               </div>
               {result && (
-                <div className={`dice-marker ${result.status}`} style={{ left: `${result.result / 10000}%` }}>
+                <div className={`dice-marker ${result.status}`} style={{ left: `${result.result}%` }}>
                   {result.result}
                 </div>
               )}
             </div>
             <div className="dice-labels">
-              <span>0</span>
-              <span>{threshold.toLocaleString()}</span>
-              <span>999999</span>
+              <span>1</span>
+              <span>{threshold}</span>
+              <span>100</span>
             </div>
           </div>
           
@@ -554,7 +554,7 @@ const DiceGame = () => {
               <i className="fa-solid fa-arrow-down"></i> Меньше {threshold}
             </button>
             <button className={direction === 'up' ? 'active' : ''} onClick={() => setDirection('up')} data-testid="dice-up-btn">
-              <i className="fa-solid fa-arrow-up"></i> Больше {999999 - threshold}
+              <i className="fa-solid fa-arrow-up"></i> Больше {100 - threshold}
             </button>
           </div>
 
