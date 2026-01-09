@@ -1281,10 +1281,13 @@ const CrashGame = () => {
   const [result, setResult] = useState(null);
   const [currentMult, setCurrentMult] = useState(1.0);
   const [crashed, setCrashed] = useState(false);
-  const [gamePhase, setGamePhase] = useState('waiting'); // waiting, flying, crashed
+  const [gamePhase, setGamePhase] = useState('waiting'); // waiting, countdown, flying, crashed
   const [hasBet, setHasBet] = useState(false);
   const [graphPoints, setGraphPoints] = useState([]);
-  const [airplanePos, setAirplanePos] = useState({ x: 0, y: 100 });
+  const [airplanePos, setAirplanePos] = useState({ x: 5, y: 90 });
+  const [countdown, setCountdown] = useState(0);
+  const [cashedOut, setCashedOut] = useState(false);
+  const [crashPoint, setCrashPoint] = useState(0);
 
   const play = async () => {
     if (!user) return navigate('/login');
@@ -1295,57 +1298,31 @@ const CrashGame = () => {
     setCrashed(false);
     setCurrentMult(1.0);
     setGraphPoints([]);
-    setAirplanePos({ x: 0, y: 100 });
-    setGamePhase('flying');
-    setHasBet(true);
+    setAirplanePos({ x: 5, y: 90 });
+    setCashedOut(false);
     
     try {
       const res = await api.post('/games/crash/bet', { bet, auto_cashout: autoCashout });
       
       if (res.data.success) {
         updateBalance(res.data.balance);
-        const crashPoint = res.data.crash_point;
-        let mult = 1.0;
-        let points = [];
+        setCrashPoint(res.data.crash_point);
+        setHasBet(true);
         
-        const animate = () => {
-          mult += 0.02 * (1 + mult * 0.03);
-          const newMult = parseFloat(mult.toFixed(2));
-          setCurrentMult(newMult);
-          
-          // Add point to graph
-          points.push(newMult);
-          setGraphPoints([...points]);
-          
-          // Update airplane position
-          const x = Math.min((points.length / 100) * 85, 85);
-          const y = Math.max(100 - Math.min((newMult - 1) * 15, 90), 10);
-          setAirplanePos({ x, y });
-          
-          if (mult >= crashPoint) {
-            setCrashed(true);
-            setGamePhase('crashed');
-            setHasBet(false);
-            
-            if (res.data.status === 'win') {
-              setResult({ status: 'win', win: res.data.win });
-              toast.success(`Успели! +${res.data.win?.toFixed(2)}₽`);
-            } else {
-              setResult({ status: 'lose' });
-              toast.error(`Crash на x${newMult}!`);
+        // Countdown phase (5 seconds)
+        setGamePhase('countdown');
+        setCountdown(5);
+        
+        const countdownInterval = setInterval(() => {
+          setCountdown(prev => {
+            if (prev <= 1) {
+              clearInterval(countdownInterval);
+              startFlight(res.data);
+              return 0;
             }
-            setLoading(false);
-          } else if (mult >= autoCashout && res.data.status === 'win') {
-            setGamePhase('crashed');
-            setHasBet(false);
-            setResult({ status: 'win', win: res.data.win });
-            toast.success(`Автовывод! +${res.data.win?.toFixed(2)}₽`);
-            setLoading(false);
-          } else {
-            setTimeout(animate, 50);
-          }
-        };
-        animate();
+            return prev - 1;
+          });
+        }, 1000);
       }
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Ошибка');
@@ -1355,16 +1332,62 @@ const CrashGame = () => {
     }
   };
 
+  const startFlight = (data) => {
+    setGamePhase('flying');
+    const crashAt = data.crash_point;
+    let mult = 1.0;
+    let points = [];
+    
+    const animate = () => {
+      mult += 0.02 * (1 + mult * 0.02);
+      const newMult = parseFloat(mult.toFixed(2));
+      setCurrentMult(newMult);
+      
+      // Add point to graph
+      points.push(newMult);
+      setGraphPoints([...points]);
+      
+      // Update airplane position
+      const x = Math.min(5 + (points.length / 100) * 80, 85);
+      const y = Math.max(90 - Math.min((newMult - 1) * 12, 80), 10);
+      setAirplanePos({ x, y });
+      
+      // Check for auto-cashout (only if not already cashed out)
+      if (!cashedOut && hasBet && newMult >= autoCashout && data.status === 'win') {
+        setCashedOut(true);
+        setResult({ status: 'win', win: data.win });
+        toast.success(`Автовывод! +${data.win?.toFixed(2)}₽ (x${autoCashout})`);
+        // Continue flying even after cashout
+      }
+      
+      // Continue flying until crash point
+      if (mult >= crashAt) {
+        setCrashed(true);
+        setGamePhase('crashed');
+        setHasBet(false);
+        setLoading(false);
+        
+        // Only show lose if not cashed out
+        if (!cashedOut && data.status !== 'win') {
+          setResult({ status: 'lose' });
+          toast.error(`💥 Crash на x${newMult}!`);
+        }
+      } else {
+        setTimeout(animate, 50);
+      }
+    };
+    animate();
+  };
+
   const cashOut = async () => {
-    if (!hasBet || gamePhase !== 'flying') return;
+    if (!hasBet || gamePhase !== 'flying' || cashedOut) return;
     
     const win = bet * currentMult;
+    setCashedOut(true);
     setResult({ status: 'win', win });
-    setGamePhase('crashed');
-    setHasBet(false);
-    setLoading(false);
     updateBalance(user.balance + win - bet);
-    toast.success(`Забрали! +${win.toFixed(2)}₽ (x${currentMult.toFixed(2)})`);
+    toast.success(`💰 Забрали! +${win.toFixed(2)}₽ (x${currentMult.toFixed(2)})`);
+    // Don't stop the game - let it continue flying for online effect
   };
 
   return (
@@ -1383,58 +1406,73 @@ const CrashGame = () => {
                 {/* Multiplier curve */}
                 {graphPoints.length > 1 && (
                   <path
-                    d={`M 0 100 ${graphPoints.map((p, i) => 
-                      `L ${(i / graphPoints.length) * 100} ${100 - Math.min((p - 1) * 15, 95)}`
+                    d={`M 5 90 ${graphPoints.map((p, i) => 
+                      `L ${5 + (i / graphPoints.length) * 80} ${90 - Math.min((p - 1) * 12, 80)}`
                     ).join(' ')}`}
                     fill="none"
-                    stroke={crashed && result?.status !== 'win' ? '#ef4444' : '#10b981'}
-                    strokeWidth="2"
+                    stroke={crashed && !cashedOut ? '#ef4444' : '#10b981'}
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
                   />
                 )}
                 
                 {/* Fill under curve */}
                 {graphPoints.length > 1 && (
                   <path
-                    d={`M 0 100 ${graphPoints.map((p, i) => 
-                      `L ${(i / graphPoints.length) * 100} ${100 - Math.min((p - 1) * 15, 95)}`
-                    ).join(' ')} L ${((graphPoints.length - 1) / graphPoints.length) * 100} 100 Z`}
-                    fill={crashed && result?.status !== 'win' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)'}
+                    d={`M 5 90 ${graphPoints.map((p, i) => 
+                      `L ${5 + (i / graphPoints.length) * 80} ${90 - Math.min((p - 1) * 12, 80)}`
+                    ).join(' ')} L ${5 + ((graphPoints.length - 1) / graphPoints.length) * 80} 90 Z`}
+                    fill={crashed && !cashedOut ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)'}
                   />
                 )}
               </svg>
               
-              {/* Airplane */}
-              {gamePhase !== 'waiting' && (
-                <div 
-                  className={`crash-airplane ${gamePhase === 'flying' ? 'flying' : 'crashed'}`}
+              {/* Airplane SVG (not emoji) */}
+              {gamePhase !== 'waiting' && gamePhase !== 'countdown' && (
+                <svg 
+                  className={`crash-plane-svg ${crashed && !cashedOut ? 'crashed' : 'flying'}`}
                   style={{ 
                     left: `${airplanePos.x}%`, 
                     bottom: `${100 - airplanePos.y}%`,
-                    transform: `rotate(${crashed && result?.status !== 'win' ? 90 : -30}deg)`
                   }}
+                  viewBox="0 0 24 24" 
+                  width="32" 
+                  height="32"
                 >
-                  ✈️
-                </div>
+                  <path 
+                    fill={crashed && !cashedOut ? '#ef4444' : cashedOut ? '#fbbf24' : '#10b981'} 
+                    d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"
+                  />
+                </svg>
               )}
             </div>
             
-            {/* Multiplier display */}
+            {/* Countdown / Multiplier display */}
             <div className="crash-mult-overlay">
-              <div className={`crash-multiplier ${crashed && result?.status !== 'win' ? 'red' : ''}`}>
-                x{currentMult.toFixed(2)}
-              </div>
-              {crashed && result?.status !== 'win' && (
-                <div className="crash-label">💥 CRASHED!</div>
-              )}
-              {result?.status === 'win' && (
-                <div className="crash-win">+{result.win?.toFixed(2)}₽</div>
+              {gamePhase === 'countdown' ? (
+                <div className="crash-countdown">
+                  <div className="countdown-number">{countdown}</div>
+                  <div className="countdown-label">Взлёт через...</div>
+                </div>
+              ) : (
+                <>
+                  <div className={`crash-multiplier ${crashed && !cashedOut ? 'red' : cashedOut ? 'gold' : ''}`}>
+                    x{currentMult.toFixed(2)}
+                  </div>
+                  {crashed && !cashedOut && (
+                    <div className="crash-label">💥 CRASHED!</div>
+                  )}
+                  {cashedOut && (
+                    <div className="crash-win">+{result?.win?.toFixed(2)}₽</div>
+                  )}
+                </>
               )}
             </div>
           </div>
         </div>
         
         <div className="game-controls" data-testid="crash-controls">
-          <h2><i className="fa-solid fa-plane"></i> Crash</h2>
+          <h2><i className="fa-solid fa-plane-up"></i> Crash</h2>
           <div className="control-group">
             <label>Ставка</label>
             <div className="bet-input">
@@ -1453,13 +1491,19 @@ const CrashGame = () => {
             ))}
           </div>
           
-          {gamePhase === 'flying' && hasBet ? (
+          {gamePhase === 'flying' && hasBet && !cashedOut ? (
             <button className="btn-start btn-cashout" onClick={cashOut} data-testid="crash-cashout-btn">
               <i className="fa-solid fa-parachute-box"></i> Забрать {(bet * currentMult).toFixed(2)}₽
             </button>
           ) : (
-            <button className="btn-start" onClick={play} disabled={loading} data-testid="crash-play-btn">
-              {loading ? <><i className="fa-solid fa-plane fa-bounce"></i> Летим...</> : `Играть ${bet}₽`}
+            <button className="btn-start" onClick={play} disabled={loading || gamePhase === 'flying' || gamePhase === 'countdown'} data-testid="crash-play-btn">
+              {gamePhase === 'countdown' ? (
+                <><i className="fa-solid fa-clock"></i> Ожидание взлёта...</>
+              ) : gamePhase === 'flying' ? (
+                <><i className="fa-solid fa-plane-up fa-bounce"></i> Летим...</>
+              ) : (
+                `Играть ${bet}₽`
+              )}
             </button>
           )}
         </div>
