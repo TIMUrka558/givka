@@ -968,15 +968,12 @@ const SlotsPage = () => {
     try {
       const res = await api.get(`/slots/game/${slotId}`);
       if (res.data.success && res.data.url) {
-        // Build full URL for iframe
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
-        const fullUrl = res.data.url.startsWith('/') ? `${backendUrl}${res.data.url}` : res.data.url;
-        
-        // Open game in iframe modal
+        // Open game in iframe modal - URL goes directly to provider
         setActiveGame({ 
-          url: fullUrl, 
+          url: res.data.url, 
           name: res.data.name || slotName,
-          image: res.data.image || slotImage
+          image: res.data.image || slotImage,
+          slotId: slotId
         });
       }
     } catch (e) {
@@ -984,25 +981,37 @@ const SlotsPage = () => {
     }
   };
 
+  const openInNewWindow = () => {
+    if (activeGame?.url) {
+      window.open(activeGame.url, '_blank', 'width=1200,height=800');
+    }
+  };
+
   const closeGame = () => {
     setActiveGame(null);
   };
 
-  // Game iframe modal
+  // Game iframe modal - opens provider's game directly
   if (activeGame) {
     return (
       <div className="slot-game-modal" data-testid="slot-game-modal">
         <div className="slot-game-header">
           <h3>{activeGame.name}</h3>
-          <button className="btn-close-game" onClick={closeGame}>
-            <i className="fa-solid fa-xmark"></i> Закрыть
-          </button>
+          <div className="slot-game-actions">
+            <button className="btn-new-window" onClick={openInNewWindow} title="Открыть в новом окне">
+              <i className="fa-solid fa-up-right-from-square"></i>
+            </button>
+            <button className="btn-close-game" onClick={closeGame}>
+              <i className="fa-solid fa-xmark"></i> Закрыть
+            </button>
+          </div>
         </div>
         <iframe 
           src={activeGame.url}
           className="slot-game-iframe"
           title={activeGame.name}
-          allow="fullscreen"
+          allow="fullscreen; autoplay"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-top-navigation"
         />
       </div>
     );
