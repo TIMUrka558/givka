@@ -792,7 +792,7 @@ async def get_providers():
 
 @api_router.get("/slots/game/{game_id}")
 async def get_slot_game_url(game_id: str, user: dict = Depends(get_current_user)):
-    """Get game URL for iframe"""
+    """Get game URL for iframe - Real integration with int.apiforb2b.com"""
     if user.get("is_ban"):
         raise HTTPException(status_code=403, detail="Ваш аккаунт заблокирован")
     
@@ -806,16 +806,19 @@ async def get_slot_game_url(game_id: str, user: dict = Depends(get_current_user)
         await db.users.update_one({"id": user["id"]}, {"$set": {"api_token": api_token}})
         user["api_token"] = api_token
     
+    # Use YT_OPERATOR_ID for YouTubers (higher RTP)
     operator_id = YT_OPERATOR_ID if user.get("is_youtuber") else OPERATOR_ID
     
-    # Use demo iframe for testing (shows slot demo from provider CDN)
-    # In production, use real game URL:
-    # game_url = f"{SLOTS_API_URL}/gamesbycode/{game_id}.gamecode?operator_id={operator_id}&language=ru&user_id={user['id']}&auth_token={user['api_token']}&currency=RUB&home_url=/slots"
+    # Real game URL for int.apiforb2b.com
+    home_url = "https://playhive-3.preview.emergentagent.com/slots"
+    game_url = f"{SLOTS_API_URL}/gamesbycode/{game_id}.gamecode?operator_id={operator_id}&language=ru&user_id={user['id']}&auth_token={user['api_token']}&currency=RUB&home_url={home_url}"
     
-    # For demo purposes, redirect to slot play endpoint 
-    game_url = f"/api/slots/demo/{game_id}"
-    
-    return {"success": True, "url": game_url, "name": slot["name"], "image": slot.get("image", ""), "demo": True}
+    return {
+        "success": True, 
+        "url": game_url, 
+        "name": slot["name"], 
+        "image": slot.get("image", f"{SLOTS_API_URL}/game/icons/{game_id}.png")
+    }
 
 @api_router.get("/slots/demo/{game_id}")
 async def demo_slot_iframe(game_id: str):
