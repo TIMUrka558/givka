@@ -962,17 +962,21 @@ const SlotsPage = () => {
     } catch (e) {}
   };
 
-  const openSlot = async (slotId, slotName) => {
+  const openSlot = async (slotId, slotName, slotImage) => {
     if (!user) return navigate('/login');
     
     try {
       const res = await api.get(`/slots/game/${slotId}`);
       if (res.data.success && res.data.url) {
+        // Build full URL for iframe
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+        const fullUrl = res.data.url.startsWith('/') ? `${backendUrl}${res.data.url}` : res.data.url;
+        
         // Open game in iframe modal
         setActiveGame({ 
-          url: res.data.url, 
+          url: fullUrl, 
           name: res.data.name || slotName,
-          image: res.data.image
+          image: res.data.image || slotImage
         });
       }
     } catch (e) {
@@ -1039,22 +1043,18 @@ const SlotsPage = () => {
           <div className="no-slots">Слоты не найдены</div>
         ) : (
           slots.map(slot => (
-            <div key={slot.id} className="slot-card" onClick={() => openSlot(slot.id, slot.name)} data-testid={`slot-${slot.id}`}>
+            <div key={slot.id} className="slot-card" onClick={() => openSlot(slot.id, slot.name, slot.image)} data-testid={`slot-${slot.id}`}>
               <div className="slot-image-container">
                 <img 
-                  src={slot.image || `https://cdn.softswiss.net/i/s2/${slot.id}.png`} 
+                  src={slot.image || '/logo.png'} 
                   alt={slot.name} 
                   className="slot-image" 
                   loading="lazy"
                   onError={(e) => { 
                     e.target.onerror = null;
-                    e.target.src = `https://cdn.softswiss.net/i/s4/${slot.provider}/${slot.id}.png`;
-                    e.target.onerror = () => {
-                      e.target.src = '/logo.png'; 
-                      e.target.style.objectFit = 'contain'; 
-                      e.target.style.padding = '20px';
-                      e.target.style.background = 'rgba(255,255,255,0.05)';
-                    };
+                    e.target.src = '/logo.png'; 
+                    e.target.style.objectFit = 'contain'; 
+                    e.target.style.padding = '20px';
                   }}
                 />
                 <div className="slot-overlay">
