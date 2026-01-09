@@ -2598,6 +2598,55 @@ tr.banned {
 }
 
 /* Airplane for Crash game */
+.crash-plane-svg {
+  position: absolute;
+  z-index: 20;
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+  transition: all 0.05s linear;
+}
+
+.crash-plane-svg.flying {
+  animation: plane-wobble 0.5s ease-in-out infinite;
+}
+
+.crash-plane-svg.crashed {
+  animation: plane-crash 0.5s ease-out forwards;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8));
+}
+
+@keyframes plane-wobble {
+  0%, 100% { transform: rotate(-15deg) translateY(0); }
+  50% { transform: rotate(-25deg) translateY(-3px); }
+}
+
+@keyframes plane-crash {
+  0% { transform: rotate(-15deg); opacity: 1; }
+  100% { transform: rotate(90deg) translateY(30px); opacity: 0.3; }
+}
+
+.crash-countdown {
+  text-align: center;
+}
+
+.countdown-number {
+  font-size: 5rem;
+  font-weight: 900;
+  color: var(--accent-yellow);
+  text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.countdown-label {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  margin-top: 10px;
+}
+
+.crash-multiplier.gold {
+  color: var(--accent-yellow) !important;
+  text-shadow: 0 0 40px rgba(251, 191, 36, 0.5) !important;
+}
+
 .crash-airplane {
   position: absolute;
   font-size: 2rem;
