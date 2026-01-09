@@ -2197,6 +2197,28 @@ main {
   margin: 0;
 }
 
+.slot-game-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-new-window {
+  background: var(--accent-blue);
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.btn-new-window:hover {
+  background: #2563eb;
+  transform: scale(1.05);
+}
+
 .btn-close-game {
   background: var(--accent-red);
   color: white;
