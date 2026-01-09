@@ -1480,7 +1480,23 @@ const X100Game = () => {
   const [rotation, setRotation] = useState(0);
 
   const coefficients = [2, 3, 10, 15, 20, 100];
-  const colors = { 2: '#4ade80', 3: '#60a5fa', 10: '#f472b6', 15: '#fbbf24', 20: '#a78bfa', 100: '#ef4444' };
+  const colors = { 
+    2: '#4ade80',   // Green
+    3: '#60a5fa',   // Blue  
+    10: '#f472b6',  // Pink
+    15: '#fbbf24',  // Yellow/Gold
+    20: '#a78bfa',  // Purple
+    100: '#ef4444'  // Red (Jackpot)
+  };
+
+  // Wheel positions with coefficients (100 segments)
+  const wheelData = [
+    2, 3, 2, 15, 2, 3, 2, 20, 2, 15, 2, 3, 2, 3, 2, 15, 2, 3, 10, 3, 2, 10, 2, 3, 2,
+    100, // Position 25 - Jackpot
+    2, 3, 2, 10, 2, 3, 2, 3, 2, 15, 2, 3, 2, 3, 2, 20, 2, 3, 2, 10, 2, 3, 2, 10,
+    2, 3, 2, 15, 2, 3, 2, 3, 2, 10, 20, 3, 2, 3, 2, 15, 2, 10, 2, 3, 2, 20, 2, 3, 2,
+    15, 2, 3, 2, 10, 2, 3, 2, 3, 2, 10, 2, 3, 2, 3, 2, 10, 2, 3, 2, 3, 2, 3, 2
+  ];
 
   const play = async () => {
     if (!user) return navigate('/login');
@@ -1494,7 +1510,10 @@ const X100Game = () => {
       const res = await api.post('/games/x100/play', { bet, coef: selectedCoef });
       
       if (res.data.success) {
-        setRotation(res.data.rotation);
+        // Calculate rotation based on position
+        const segmentAngle = 360 / wheelData.length;
+        const targetRotation = rotation + (360 * 5) + (res.data.position * segmentAngle);
+        setRotation(targetRotation);
         
         setTimeout(() => {
           setSpinning(false);
@@ -1502,9 +1521,9 @@ const X100Game = () => {
           updateBalance(res.data.balance);
           
           if (res.data.status === 'win') {
-            toast.success(`Победа! +${res.data.win?.toFixed(2)}₽ (x${res.data.result_coef})`);
+            toast.success(`🎉 Победа! +${res.data.win?.toFixed(2)}₽ (x${res.data.result_coef})`);
           } else {
-            toast.error(`Выпало x${res.data.result_coef}`);
+            toast.error(`Выпало x${res.data.result_coef}. Вы выбрали x${selectedCoef}`);
           }
           setLoading(false);
         }, 4000);
@@ -1516,28 +1535,53 @@ const X100Game = () => {
     }
   };
 
+  const segmentAngle = 360 / wheelData.length;
+
   return (
     <div className="page game-page x100-page" data-testid="x100-page">
       <div className="game-container">
         <div className="game-board x100-board" data-testid="x100-board">
           <div className="x100-wheel-container">
-            <div className="x100-wheel" style={{ transform: `rotate(${rotation}deg)` }}>
-              {Array(100).fill(null).map((_, i) => {
-                const wheelCoefs = [2, 3, 2, 15, 2, 3, 2, 20, 2, 15, 2, 3, 2, 3, 2, 15, 2, 3, 10, 3, 2, 10, 2, 3, 2, 100];
-                const c = wheelCoefs[i % wheelCoefs.length];
+            {/* SVG Wheel */}
+            <svg 
+              viewBox="0 0 200 200" 
+              className="x100-wheel-svg"
+              style={{ 
+                transform: `rotate(${rotation}deg)`,
+                transition: spinning ? 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)' : 'none'
+              }}
+            >
+              {wheelData.map((coef, i) => {
+                const startAngle = i * segmentAngle;
+                const endAngle = (i + 1) * segmentAngle;
+                const startRad = (startAngle - 90) * Math.PI / 180;
+                const endRad = (endAngle - 90) * Math.PI / 180;
+                const x1 = 100 + 95 * Math.cos(startRad);
+                const y1 = 100 + 95 * Math.sin(startRad);
+                const x2 = 100 + 95 * Math.cos(endRad);
+                const y2 = 100 + 95 * Math.sin(endRad);
+                
                 return (
-                  <div key={i} className="x100-segment" style={{ 
-                    transform: `rotate(${i * 3.6}deg)`,
-                    backgroundColor: colors[c]
-                  }} />
+                  <path
+                    key={i}
+                    d={`M 100 100 L ${x1} ${y1} A 95 95 0 0 1 ${x2} ${y2} Z`}
+                    fill={colors[coef]}
+                    stroke="#1a1a2e"
+                    strokeWidth="0.3"
+                  />
                 );
               })}
-            </div>
+              <circle cx="100" cy="100" r="35" fill="#1a1a2e" stroke="#fbbf24" strokeWidth="3"/>
+            </svg>
+            
+            {/* Pointer */}
             <div className="x100-pointer"></div>
+            
+            {/* Center */}
             <div className="x100-center">
               {result ? (
                 <div className={`x100-result ${result.status}`}>
-                  <div className="x100-result-coef">x{result.result_coef}</div>
+                  <div className="x100-result-coef" style={{ color: colors[result.result_coef] }}>x{result.result_coef}</div>
                   <div className="x100-result-win">{result.win > 0 ? `+${result.win?.toFixed(2)}₽` : '0₽'}</div>
                 </div>
               ) : (
@@ -1546,8 +1590,10 @@ const X100Game = () => {
             </div>
           </div>
         </div>
+        
         <div className="game-controls" data-testid="x100-controls">
           <h2><i className="fa-solid fa-circle-notch"></i> X100</h2>
+          
           <div className="control-group">
             <label>Выберите множитель</label>
             <div className="x100-coefs">
@@ -1556,7 +1602,11 @@ const X100Game = () => {
                   key={c} 
                   className={`x100-coef-btn ${selectedCoef === c ? 'active' : ''}`}
                   onClick={() => setSelectedCoef(c)}
-                  style={{ backgroundColor: colors[c] }}
+                  style={{ 
+                    backgroundColor: colors[c],
+                    borderColor: selectedCoef === c ? '#fff' : 'transparent',
+                    transform: selectedCoef === c ? 'scale(1.1)' : 'scale(1)'
+                  }}
                   disabled={loading}
                 >
                   x{c}
@@ -1564,19 +1614,27 @@ const X100Game = () => {
               ))}
             </div>
           </div>
+          
           <div className="control-group">
             <label>Ставка</label>
             <div className="bet-input">
-              <button onClick={() => setBet(Math.max(1, bet / 2))}>½</button>
-              <input type="number" value={bet} onChange={e => setBet(Math.max(1, +e.target.value))} data-testid="x100-bet-input" />
-              <button onClick={() => setBet(Math.min(user?.balance || 1000, bet * 2))}>×2</button>
+              <button onClick={() => setBet(Math.max(1, bet / 2))} disabled={loading}>½</button>
+              <input type="number" value={bet} onChange={e => setBet(Math.max(1, +e.target.value))} disabled={loading} data-testid="x100-bet-input" />
+              <button onClick={() => setBet(Math.min(user?.balance || 1000, bet * 2))} disabled={loading}>×2</button>
             </div>
           </div>
-          <div className="potential-win">
-            Возможный выигрыш: <strong>{(bet * selectedCoef).toFixed(2)} ₽</strong>
+          
+          <div className="potential-win" style={{ 
+            background: `linear-gradient(135deg, ${colors[selectedCoef]}20, transparent)`,
+            borderLeft: `4px solid ${colors[selectedCoef]}`
+          }}>
+            При выигрыше x{selectedCoef}: <strong style={{ color: colors[selectedCoef] }}>{(bet * selectedCoef).toFixed(2)} ₽</strong>
           </div>
+          
           <button className="btn-start" onClick={play} disabled={loading} data-testid="x100-play-btn">
-            {loading ? (spinning ? <><i className="fa-solid fa-circle-notch fa-spin"></i> Крутится...</> : <i className="fa-solid fa-spinner fa-spin"></i>) : 'Крутить'}
+            {loading ? (
+              spinning ? <><i className="fa-solid fa-circle-notch fa-spin"></i> Крутится...</> : <i className="fa-solid fa-spinner fa-spin"></i>
+            ) : <><i className="fa-solid fa-play"></i> Крутить</>}
           </button>
         </div>
       </div>
