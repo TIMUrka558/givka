@@ -673,27 +673,44 @@ const WheelGame = () => {
   const [result, setResult] = useState(null);
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
+  const wheelRef = React.useRef(null);
 
   const coefficients = {
     1: [
-      { color: 'lose', coef: 0, label: 'x0.0', fill: '#273451' },
+      { color: 'lose', coef: 0, label: 'x0', fill: '#273451' },
       { color: 'blue', coef: 1.2, label: 'x1.2', fill: '#5480f2' },
       { color: 'red', coef: 1.5, label: 'x1.5', fill: '#f34102' }
     ],
     2: [
-      { color: 'lose', coef: 0, label: 'x0.0', fill: '#273451' },
+      { color: 'lose', coef: 0, label: 'x0', fill: '#273451' },
       { color: 'blue', coef: 1.2, label: 'x1.2', fill: '#5480f2' },
       { color: 'red', coef: 1.5, label: 'x1.5', fill: '#f34102' },
-      { color: 'green', coef: 3.0, label: 'x3.0', fill: '#91dc00' },
-      { color: 'pink', coef: 5.0, label: 'x5.0', fill: '#ed44cc' }
+      { color: 'green', coef: 3.0, label: 'x3', fill: '#91dc00' },
+      { color: 'pink', coef: 5.0, label: 'x5', fill: '#ed44cc' }
     ],
     3: [
-      { color: 'lose', coef: 0, label: 'x0.0', fill: '#24304a' },
+      { color: 'lose', coef: 0, label: 'x0', fill: '#24304a' },
       { color: 'pink', coef: 49.5, label: 'x49.5', fill: '#5983b4' }
     ]
   };
 
-  const levelNames = { 1: 'Легкий', 2: 'Средний', 3: 'Сложный' };
+  // Wheel segments for each level
+  const wheelSegments = {
+    1: ['lose', 'lose', 'blue', 'lose', 'blue', 'red', 'blue', 'lose', 'blue', 'blue', 'lose', 'blue', 'red', 'blue', 'blue', 'lose', 'blue', 'red', 'blue', 'blue', 'lose', 'blue', 'red', 'blue', 'blue', 'lose', 'blue', 'red', 'blue', 'blue', 'lose', 'blue', 'blue', 'lose', 'blue', 'blue', 'lose', 'blue', 'blue', 'lose', 'blue', 'blue', 'red', 'blue', 'blue', 'lose', 'blue', 'blue', 'lose', 'blue', 'blue', 'lose'],
+    2: ['lose', 'lose', 'lose', 'blue', 'lose', 'blue', 'red', 'lose', 'blue', 'lose', 'blue', 'lose', 'pink', 'lose', 'blue', 'lose', 'green', 'blue', 'lose', 'blue', 'red', 'lose', 'blue', 'lose', 'blue', 'green', 'lose', 'blue', 'lose', 'blue', 'red', 'lose', 'blue', 'lose', 'pink', 'lose', 'blue', 'lose', 'blue', 'green', 'lose', 'blue', 'red', 'lose', 'blue', 'lose', 'blue', 'lose', 'green', 'lose', 'red', 'lose'],
+    3: ['lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'pink', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'lose', 'pink']
+  };
+
+  const getColorFill = (color) => {
+    const map = {
+      lose: '#273451',
+      blue: '#5480f2',
+      red: '#f34102',
+      green: '#91dc00',
+      pink: '#ed44cc'
+    };
+    return map[color] || '#273451';
+  };
 
   const play = async () => {
     if (!user) return navigate('/login');
@@ -707,10 +724,19 @@ const WheelGame = () => {
       const res = await api.post('/games/wheel/play', { bet, level });
       
       if (res.data.success) {
-        // Calculate rotation
-        const position = res.data.position || 0;
-        const newRotation = rotation + position + (360 * 3);
-        setRotation(newRotation);
+        // Calculate rotation based on result
+        const segments = wheelSegments[level];
+        const segmentAngle = 360 / segments.length;
+        
+        // Find index of result color
+        let targetIndex = segments.findIndex(s => s === res.data.color);
+        if (targetIndex === -1) targetIndex = 0;
+        
+        // Calculate final rotation (5 full spins + target segment)
+        const baseRotation = rotation + (360 * 5);
+        const targetRotation = baseRotation + (segments.length - targetIndex) * segmentAngle + segmentAngle / 2;
+        
+        setRotation(targetRotation);
         
         // Wait for animation
         setTimeout(() => {
@@ -733,19 +759,53 @@ const WheelGame = () => {
     }
   };
 
+  const segments = wheelSegments[level];
+  const segmentAngle = 360 / segments.length;
+
   return (
     <div className="page game-page wheel-page" data-testid="wheel-page">
       <div className="game-container">
         <div className="game-board wheel-board" data-testid="wheel-board">
           <div className="wheel-container">
             <div className="wheel-circle">
-              <img 
-                src={`/assets/wheel/${level}.png`} 
-                alt="Wheel" 
-                className="wheel-img"
-                style={{ transform: `rotate(${rotation}deg)` }}
-              />
+              {/* SVG Wheel */}
+              <svg 
+                ref={wheelRef}
+                viewBox="0 0 200 200" 
+                className="wheel-svg"
+                style={{ 
+                  transform: `rotate(${rotation}deg)`,
+                  transition: spinning ? 'transform 4.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)' : 'none'
+                }}
+              >
+                {segments.map((color, i) => {
+                  const startAngle = i * segmentAngle;
+                  const endAngle = (i + 1) * segmentAngle;
+                  const startRad = (startAngle - 90) * Math.PI / 180;
+                  const endRad = (endAngle - 90) * Math.PI / 180;
+                  const x1 = 100 + 95 * Math.cos(startRad);
+                  const y1 = 100 + 95 * Math.sin(startRad);
+                  const x2 = 100 + 95 * Math.cos(endRad);
+                  const y2 = 100 + 95 * Math.sin(endRad);
+                  const largeArc = segmentAngle > 180 ? 1 : 0;
+                  
+                  return (
+                    <path
+                      key={i}
+                      d={`M 100 100 L ${x1} ${y1} A 95 95 0 ${largeArc} 1 ${x2} ${y2} Z`}
+                      fill={getColorFill(color)}
+                      stroke="#1a1a2e"
+                      strokeWidth="0.5"
+                    />
+                  );
+                })}
+                <circle cx="100" cy="100" r="30" fill="#1a1a2e" stroke="#fbbf24" strokeWidth="3"/>
+              </svg>
+              
+              {/* Pointer at top */}
               <div className="wheel-pointer"></div>
+              
+              {/* Center display */}
               <div className="wheel-center">
                 {result ? (
                   <div className={`wheel-result ${result.win > 0 ? 'win' : 'lose'}`}>
@@ -753,7 +813,9 @@ const WheelGame = () => {
                     <div className="wheel-result-coef">x{result.coef}</div>
                   </div>
                 ) : (
-                  <div className="wheel-logo">SPIN</div>
+                  <div className="wheel-logo">
+                    <span style={{fontSize: '1.5rem', fontWeight: 900, color: '#fbbf24'}}>SPIN</span>
+                  </div>
                 )}
               </div>
             </div>
@@ -765,33 +827,33 @@ const WheelGame = () => {
           
           <div className="control-group">
             <label>Уровень сложности</label>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+            <div className="level-buttons">
               <button 
                 className={`level-btn ${level === 1 ? 'active' : ''}`}
                 onClick={() => !loading && setLevel(1)}
                 disabled={loading}
                 data-testid="wheel-level-1"
-                style={{ flex: 1 }}
               >
-                Легкий
+                <span>Легкий</span>
+                <small>x1.2 - x1.5</small>
               </button>
               <button 
                 className={`level-btn ${level === 2 ? 'active' : ''}`}
                 onClick={() => !loading && setLevel(2)}
                 disabled={loading}
                 data-testid="wheel-level-2"
-                style={{ flex: 1 }}
               >
-                Средний
+                <span>Средний</span>
+                <small>x1.2 - x5</small>
               </button>
               <button 
                 className={`level-btn ${level === 3 ? 'active' : ''}`}
                 onClick={() => !loading && setLevel(3)}
                 disabled={loading}
                 data-testid="wheel-level-3"
-                style={{ flex: 1 }}
               >
-                Сложный
+                <span>Сложный</span>
+                <small>x49.5</small>
               </button>
             </div>
           </div>
@@ -806,10 +868,10 @@ const WheelGame = () => {
           </div>
 
           <div className="wheel-info">
-            <div className="wheel-info-title">Множители уровня {level}:</div>
+            <div className="wheel-info-title">Множители:</div>
             <div className="wheel-info-list">
               {coefficients[level].filter(c => c.coef > 0).map((c, i) => (
-                <span key={i} style={{ color: c.fill }}>x{c.coef}</span>
+                <span key={i} className="wheel-coef-badge" style={{ backgroundColor: c.fill }}>{c.label}</span>
               ))}
             </div>
           </div>
@@ -817,7 +879,7 @@ const WheelGame = () => {
           <button className="btn-start wheel-spin-btn" onClick={play} disabled={loading} data-testid="wheel-play-btn">
             {loading ? (
               spinning ? <><i className="fa-solid fa-dharmachakra fa-spin"></i> Крутится...</> : <i className="fa-solid fa-spinner fa-spin"></i>
-            ) : 'Крутить колесо'}
+            ) : <><i className="fa-solid fa-play"></i> Крутить колесо</>}
           </button>
         </div>
       </div>
