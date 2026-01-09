@@ -2086,14 +2086,26 @@ main {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(6, 182, 212, 0.1));
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slot-image-container::before {
+  content: '🎰';
+  font-size: 3rem;
+  position: absolute;
+  opacity: 0.3;
 }
 
 .slot-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: var(--bg-secondary);
+  background: transparent;
+  position: relative;
+  z-index: 1;
 }
 
 .slot-overlay {
