@@ -1489,7 +1489,7 @@ const X100Game = () => {
     100: '#ef4444'  // Red (Jackpot)
   };
 
-  // Wheel positions with coefficients (100 segments)
+  // Exact wheel positions matching backend X100_WHEEL
   const wheelData = [
     2, 3, 2, 15, 2, 3, 2, 20, 2, 15, 2, 3, 2, 3, 2, 15, 2, 3, 10, 3, 2, 10, 2, 3, 2,
     100, // Position 25 - Jackpot
@@ -1510,9 +1510,10 @@ const X100Game = () => {
       const res = await api.post('/games/x100/play', { bet, coef: selectedCoef });
       
       if (res.data.success) {
-        // Calculate rotation based on position
+        // Calculate rotation to land on the correct position
         const segmentAngle = 360 / wheelData.length;
-        const targetRotation = rotation + (360 * 5) + (res.data.position * segmentAngle);
+        // Rotate to position from the top (pointer at top)
+        const targetRotation = rotation + (360 * 5) + (wheelData.length - res.data.position) * segmentAngle;
         setRotation(targetRotation);
         
         setTimeout(() => {
@@ -1574,10 +1575,10 @@ const X100Game = () => {
               <circle cx="100" cy="100" r="35" fill="#1a1a2e" stroke="#fbbf24" strokeWidth="3"/>
             </svg>
             
-            {/* Pointer */}
+            {/* Pointer at top */}
             <div className="x100-pointer"></div>
             
-            {/* Center */}
+            {/* Center display */}
             <div className="x100-center">
               {result ? (
                 <div className={`x100-result ${result.status}`}>
