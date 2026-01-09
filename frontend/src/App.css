@@ -2574,6 +2574,43 @@ tr.banned {
   height: 100%;
 }
 
+/* Airplane for Crash game */
+.crash-airplane {
+  position: absolute;
+  font-size: 2rem;
+  transition: all 0.05s linear;
+  z-index: 20;
+  filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.5));
+}
+
+.crash-airplane.flying {
+  animation: airplane-wobble 0.5s ease-in-out infinite;
+}
+
+.crash-airplane.crashed {
+  animation: airplane-crash 0.5s ease-out forwards;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8));
+}
+
+@keyframes airplane-wobble {
+  0%, 100% { transform: rotate(-5deg) translateY(0); }
+  50% { transform: rotate(5deg) translateY(-3px); }
+}
+
+@keyframes airplane-crash {
+  0% { transform: rotate(0deg); opacity: 1; }
+  100% { transform: rotate(90deg) translateY(50px); opacity: 0.3; }
+}
+
+.crash-trail {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: var(--accent-green);
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
 .crash-mult-overlay {
   position: absolute;
   top: 50%;
